@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>직무 기질 상황 기반 테스트</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 20px; line-height: 1.6; font-size: 16px; }
+    h1 { text-align: center; font-size: 24px; }
+    .question { margin-bottom: 20px; }
+    .options button { margin: 8px 5px; padding: 12px 20px; font-size: 16px; cursor: pointer; border-radius: 8px; }
+    .result { margin-top: 30px; padding: 20px; border: 2px solid #ddd; border-radius: 12px; display: none; }
+
+    @media (max-width: 600px) {
+      body { font-size: 18px; }
+      h1 { font-size: 26px; }
+      .options button { width: 100%; margin: 8px 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>직무 기질 상황 기반 테스트</h1>
+
+  <div id="quizContainer"></div>
+
+  <div id="result" class="result"></div>
+
+  <script>
+    const questions = [
+      {text: '중요한 보고서를 제출해야 하는데 시간이 부족합니다.', options: ['🔥 바로 핵심만 정리해서 제출한다.', '📘 빠진 부분이 없는지 체크하며 정확성을 높인다.', '🌞 동료들에게 아이디어를 받아 재미있게 표현한다.', '🌿 차분히 정리하며 팀원들이 긴장하지 않도록 돕는다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '회의에서 새로운 아이디어가 필요합니다.', options: ['🔥 번뜩이는 아이디어를 빠르게 제안한다.', '📘 실행 가능성을 꼼꼼히 검토한다.', '🌞 분위기를 띄우며 다양한 의견을 모은다.', '🌿 사람들의 의견을 듣고 조율한다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '팀 동료가 업무에 실수를 했습니다.', options: ['🌞 “괜찮아, 빨리 다시 하면 돼”라며 격려한다.', '📘 해결 방법을 알려주고 다시는 반복하지 않도록 한다.', '🔥 전체 일정에 영향이 없도록 즉시 대체 방안을 마련한다.', '🌿 동료 기분이 상하지 않게 조심스럽게 이야기한다.'], types: ['궁금이','듬직이','활력이','잔잔이']},
+      {text: '갑작스럽게 상사가 업무 우선순위를 바꾸라고 합니다.', options: ['🔥 새로운 지시대로 바로 방향을 전환한다.', '📘 바뀐 이유와 필요성을 꼼꼼히 확인한다.', '🌞 사람들을 설득하며 함께 따르게 한다.', '🌿 팀 분위기를 살피며 불만이 없게 조율한다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '업무가 몰려 스트레스를 받을 때, 나는…', options: ['🔥 일단 빠르게 끝낼 수 있는 것부터 처리한다.', '📘 우선순위를 정리하고 차근차근 진행한다.', '🌞 동료들과 농담을 하며 분위기를 환기한다.', '🌿 잠시 호흡을 가다듬고 마음을 안정시킨다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '부서 간 협업 프로젝트에서 나는…', options: ['🔥 추진력을 발휘해 전체 속도를 끌어올린다.', '📘 세부 계획을 세워 차질이 없도록 한다.', '🌞 다양한 사람들을 연결하며 협력을 이끈다.', '🌿 조용히 뒤에서 서포트하며 균형을 맞춘다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '새로운 시스템이 도입되었습니다.', options: ['🔥 바로 시도해보고 익히면서 적응한다.', '📘 매뉴얼을 꼼꼼히 읽고 문제점을 체크한다.', '🌞 동료들에게 먼저 알려주며 분위기를 띄운다.', '🌿 천천히 익히면서 주위의 반응을 살핀다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '팀 회식에서 나는…', options: ['🌞 분위기를 주도하며 활기를 불어넣는다.', '📘 사람들의 안전과 질서를 신경 쓴다.', '🔥 분위기가 처지지 않게 적극적으로 참여한다.', '🌿 조용히 대화하며 친밀감을 쌓는다.'], types: ['궁금이','듬직이','활력이','잔잔이']},
+      {text: '장기적인 프로젝트를 맡게 되었습니다.', options: ['🔥 빠른 성과를 보여 초반부터 속도를 낸다.', '📘 계획을 세워 안정적으로 관리한다.', '🌞 팀원들과 소통하며 아이디어를 공유한다.', '🌿 차분히 뒷받침하며 끝까지 지원한다.'], types: ['활력이','듬직이','궁금이','잔잔이']},
+      {text: '직장에서 예상치 못한 문제가 터졌습니다.', options: ['🔥 즉시 대응하며 상황을 수습한다.', '📘 원인을 분석해 재발 방지를 마련한다.', '🌞 사람들을 안심시키고 협력을 끌어낸다.', '🌿 침착하게 정리하며 분위기를 안정시킨다.'], types: ['활력이','듬직이','궁금이','잔잔이']}
+    ];
+
+    const scores = {활력이:0, 듬직이:0, 궁금이:0, 잔잔이:0};
+    let current = 0;
+
+    const quizContainer = document.getElementById('quizContainer');
+    const resultDiv = document.getElementById('result');
+
+    function showQuestion(){
+      quizContainer.innerHTML = '';
+      if(current >= questions.length){
+        showResult();
+        return;
+      }
+      const q = questions[current];
+      const div = document.createElement('div');
+      div.className = 'question';
+      div.innerHTML = `<p>${current+1}. ${q.text}</p>`;
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.innerText = opt;
+        btn.onclick = () => {
+          scores[q.types[idx]] += 1;
+          current++;
+          showQuestion();
+        };
+        div.appendChild(btn);
+      });
+      quizContainer.appendChild(div);
+    }
+
+    function showResult(){
+      quizContainer.style.display = 'none';
+      let maxType = '활력이';
+      for(let type in scores){
+        if(scores[type] > scores[maxType]) maxType = type;
+      }
+      const resTexts = {
+        '활력이': '🔥 활력이: 도전 정신이 강하고 빠르게 성과를 내는 리더형',
+        '듬직이': '📘 듬직이: 꼼꼼하고 신뢰받는 분석가형',
+        '궁금이': '🌞 궁금이: 밝고 낙관적이며 사람들을 동기화시키는 설득형',
+        '잔잔이': '🌿 잔잔이: 협력과 안정으로 팀을 지켜주는 조화형'
+      };
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = `<h2>${resTexts[maxType]}</h2>`;
+    }
+
+    showQuestion();
+  </script>
+</body>
+</html>
